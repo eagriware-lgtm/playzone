@@ -12,6 +12,30 @@
 footer{border-top:1px solid #ffffff13;padding:24px 0 35px;color:#7e89ae;font-size:.82rem;text-align:center}
 .overlay{position:fixed;inset:0;background:#080b1cce;display:none;place-items:center;padding:18px;z-index:10}.overlay.show{display:grid}.modal{width:min(540px,100%);background:#1d2444;border:1px solid #ffffff28;border-radius:22px;padding:24px;text-align:center;box-shadow:0 25px 80px #0009;position:relative}.close{position:absolute;right:15px;top:14px;border:1px solid #ffffff20;background:#ffffff10;color:white;border-radius:10px;width:34px;height:34px;font-size:1.1rem;cursor:pointer}.modal h2{font:700 1.8rem 'Space Grotesk';margin:8px 0}.modal>p{color:#aeb7d4}.playarea{margin:18px auto;padding:18px;min-height:190px;border-radius:15px;background:linear-gradient(135deg,#34356a,#1e6278);display:grid;place-items:center;font-weight:800}.score{color:#9be9eb;font-size:.85rem;margin:14px 0 0}
 @media(max-width:900px){.grid{grid-template-columns:repeat(3,1fr)}.hero{gap:10px}.nav{gap:15px}}@media(max-width:650px){.wrap{padding:0 18px}.topbar{height:70px}.nav{display:none}.hero{grid-template-columns:1fr;padding:45px 0 28px}.hero-visual{height:220px}.halo{width:200px;height:200px}.cube{transform:scale(.78) rotateX(-25deg) rotateY(36deg)}.front{transform:translateZ(75px)}.section-top{align-items:stretch;flex-direction:column}.search{width:100%}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.art{height:125px}.art .object{font-size:3.6rem}.stats{gap:20px}.section{padding-top:22px}}@media(max-width:370px){.grid{grid-template-columns:1fr}.art{height:155px}}
+/* PLAYZONE 3D arcade layer */
+.game{transform-style:preserve-3d;perspective:900px;box-shadow:0 12px 0 #090d20,0 18px 28px #05081655}
+.game:hover{transform:translateY(-8px) rotateX(3deg) rotateY(-2deg);box-shadow:0 16px 0 #090d20,0 25px 35px #05081688}
+.art{transform-style:preserve-3d;box-shadow:inset 0 -9px 0 #080b1c22,inset 0 2px 0 #ffffff44}
+.art .object{transform:translateZ(34px) translateY(-5px) rotate(-7deg);text-shadow:0 5px 0 #0002,0 12px 13px #05081688}
+.game:hover .object{transform:translateZ(58px) translateY(-12px) rotate(4deg) scale(1.1)}
+.art .mini{transform:translateZ(22px)}.game-info{transform:translateZ(12px)}
+.modal{transform-style:preserve-3d;background:linear-gradient(145deg,#28345d,#171d39);box-shadow:0 30px 0 #090d20,0 42px 90px #000b}
+.playarea{perspective:900px;transform-style:preserve-3d;box-shadow:inset 0 8px 0 #ffffff12,inset 0 -10px 0 #070c252e,0 12px 0 #10162f}
+.playarea button{transition:transform .16s,filter .16s;filter:drop-shadow(0 5px 0 #090d2780)}
+.playarea button:hover{transform:translateY(-4px) rotateX(8deg);filter:brightness(1.12) drop-shadow(0 8px 0 #090d2780)}
+#cards button{box-shadow:0 6px 0 #7779,0 10px 13px #05081655!important;transform-style:preserve-3d;transition:transform .22s,background .22s!important}
+#cards button:not([data-done]):hover{transform:translateY(-4px) rotateY(8deg)}
+#cards button[data-done]{box-shadow:0 3px 0 #559b72!important;transform:rotateY(180deg)}
+#field{perspective:650px;transform-style:preserve-3d;box-shadow:inset 0 -22px 0 #080d2438,0 8px 0 #0a1028}
+#player{filter:drop-shadow(0 8px 3px #0009);transform:translateZ(35px)}
+#fall{filter:drop-shadow(0 7px 4px #0009);transform:translateZ(25px)}
+#maze>div{box-shadow:inset 0 3px 0 #ffffff55,inset 0 -4px 0 #0004,0 4px 0 #080d20;transform:translateZ(5px)}
+#tower>div{box-shadow:inset 0 4px 0 #ffffff77,inset 0 -5px 0 #0004,4px 6px 0 #090d2c;transform:skewY(-3deg)}
+#bubbles button{filter:drop-shadow(0 7px 3px #080b1c88);text-shadow:0 4px 0 #ffffff55;transition:transform .2s!important}
+#bubbles button:not(:disabled):hover{transform:translateY(-8px) scale(1.18) rotateY(18deg)}
+#pet{filter:drop-shadow(0 10px 5px #05081688);animation:petBob 2s ease-in-out infinite}
+@keyframes petBob{0%,100%{transform:translateY(0) rotateY(-8deg)}50%{transform:translateY(-9px) rotateY(8deg)}}
+@media(prefers-reduced-motion:reduce){.cube,#pet{animation:none}.game,.art .object{transition:none}}
 </style></head>
 <body>
 <header class="wrap topbar"><div class="brand"><div class="brandmark">✦</div>PLAY<span>ZONE</span></div><nav class="nav"><a href="#games">Games</a><a href="#about">About</a></nav><button class="profile" id="surprise">✦ Surprise me</button></header>
