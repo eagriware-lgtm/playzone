@@ -41,8 +41,71 @@ function render(){grid.innerHTML='';games.filter(g=>(activeKind==='All'||g.kind=
 render();search.oninput=render;document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelector('.filter.active').classList.remove('active');b.classList.add('active');activeKind=b.dataset.kind;render()});
 const overlay=document.getElementById('overlay'),area=document.getElementById('playarea'),score=document.getElementById('score');
 function openGame(g){document.getElementById('modalEmoji').textContent=g.emoji;document.getElementById('modalTitle').textContent=g.name;document.getElementById('modalDesc').textContent=g.detail;area.textContent='Ready for a little challenge?';score.textContent='Good luck!';document.getElementById('start').textContent='Start playing →';document.getElementById('start').onclick=()=>startGame(g);overlay.classList.add('show')}
-function startGame(g){let n=0;if(g.name==='Doodle Pad'){area.innerHTML='<div style="width:100%"><canvas id="draw" width="420" height="155" style="width:100%;height:155px;background:#fff;border-radius:12px;touch-action:none"></canvas><button class="filter" id="clear">Clear canvas</button></div>';const c=document.getElementById('draw'),ctx=c.getContext('2d');ctx.lineWidth=7;ctx.lineCap='round';ctx.strokeStyle='#7958ff';let down=false;c.onpointerdown=e=>{down=true;ctx.beginPath();ctx.moveTo(e.offsetX*c.width/c.clientWidth,e.offsetY*c.height/c.clientHeight)};c.onpointermove=e=>{if(down){ctx.lineTo(e.offsetX*c.width/c.clientWidth,e.offsetY*c.height/c.clientHeight);ctx.stroke()}};c.onpointerup=()=>down=false;document.getElementById('clear').onclick=()=>ctx.clearRect(0,0,c.width,c.height);score.textContent='Your art, your rules ✨';return}
-if(g.name==='Memory Match'||g.name==='Fruit Match'){const faces=g.name==='Memory Match'?['🐸','🍓','🚀','🐼']:['🍓','🍊','🍉','🍍'];const deck=[...faces,...faces].sort(()=>Math.random()-.5);let chosen=[],pairs=0;area.innerHTML='<div id="cards" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%"></div>';deck.forEach(face=>{const c=document.createElement('button');c.textContent='✦';c.style='font-size:1.8rem;border:1px solid #ffffff66;border-radius:11px;background:#ffffffdd;color:#3c3470;padding:10px;min-height:54px;cursor:pointer';c.onclick=()=>{if(chosen.length===2||c.dataset.done)return;c.textContent=face;chosen.push({c,face});if(chosen.length===2){if(chosen[0].face===chosen[1].face){chosen.forEach(x=>x.c.dataset.done='1');chosen=[];pairs++;score.textContent='Pairs found: '+pairs+'/4';if(pairs===4)score.textContent='🏆 Brilliant! You found every pair!'}else{const prev=chosen;chosen=[];setTimeout(()=>prev.forEach(x=>{if(!x.c.dataset.done)x.c.textContent='✦'}),650)}}};document.getElementById('cards').appendChild(c)});score.textContent='Find all the matching pairs';return}
-const icons={'Bubble Pop':'🫧','Hoop Hero':'🏀','Fishing Fun':'🐟','Star Catcher':'⭐','Pet Paradise':'🐶','Mini Racer':'🏎️','Space Explorer':'🌟','Block Builder':'🧱','Jungle Run':'🐒','Maze Escape':'🌀'};area.innerHTML='<button id="target" style="border:0;background:transparent;font-size:4.5rem;cursor:pointer;filter:drop-shadow(0 9px 6px #0005)">'+(icons[g.name]||g.emoji)+'</button><div>Tap to collect points!</div>';const t=document.getElementById('target');t.onclick=()=>{n++;t.style.transform='translateY(-8px) scale(1.12)';setTimeout(()=>t.style.transform='',130);score.textContent='Score: '+n+' ✦';if(g.name==='Block Builder')t.textContent+='🧱';if(g.name==='Pet Paradise')t.textContent='🐶💜';if(g.name==='Fishing Fun')t.textContent='🐠'};score.textContent='Score: 0 ✦'}
+function startGame(g){
+ let n=0, timer=null, keys={};
+ const set=(html)=>area.innerHTML=html;
+ const say=(s)=>score.textContent=s;
+ const btn=(id,label)=>'<button class="filter" id="'+id+'">'+label+'</button>';
+ const controls='<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px">'+btn('left','◀ Left')+btn('action','Jump / Go')+btn('right','Right ▶')+'</div>';
+ if(g.name==='Doodle Pad'){
+  set('<div style="width:100%"><canvas id="draw" width="600" height="260" style="width:100%;height:220px;background:#fff;border-radius:12px;touch-action:none"></canvas><div style="display:flex;gap:8px;justify-content:center;margin-top:9px">'+btn('purple','Purple')+btn('blue','Blue')+btn('green','Green')+btn('clear','Clear')+'</div></div>');
+  const c=document.getElementById('draw'),ctx=c.getContext('2d');ctx.lineWidth=7;ctx.lineCap='round';ctx.strokeStyle='#7958ff';let down=false;
+  c.onpointerdown=e=>{down=true;const r=c.getBoundingClientRect();ctx.beginPath();ctx.moveTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height)};
+  c.onpointermove=e=>{if(down){const r=c.getBoundingClientRect();ctx.lineTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.stroke()}};
+  c.onpointerup=c.onpointercancel=()=>down=false;
+  ['purple','blue','green'].forEach((id,i)=>document.getElementById(id).onclick=()=>ctx.strokeStyle=['#7958ff','#258ee8','#22a06b'][i]);
+  document.getElementById('clear').onclick=()=>ctx.clearRect(0,0,c.width,c.height);say('Draw with your finger or mouse 🎨');return;
+ }
+ if(g.name==='Memory Match'||g.name==='Fruit Match'){
+  const faces=g.name==='Memory Match'?['🐸','🍓','🚀','🐼']:['🍓','🍊','🍉','🍍'];const deck=[...faces,...faces].sort(()=>Math.random()-.5);let chosen=[],pairs=0,locked=false;
+  set('<div id="cards" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%"></div>');
+  deck.forEach(face=>{const c=document.createElement('button');c.textContent='?';c.style='font-size:1.8rem;border:1px solid #ffffff66;border-radius:11px;background:#ffffffdd;color:#3c3470;padding:10px;min-height:58px;cursor:pointer';c.onclick=()=>{if(locked||chosen.length===2||c.dataset.done)return;c.textContent=face;chosen.push({c,face});if(chosen.length===2){if(chosen[0].face===chosen[1].face){chosen.forEach(x=>{x.c.dataset.done='1';x.c.style.background='#b9f3ce'});chosen=[];pairs++;say('Pairs: '+pairs+'/4');if(pairs===4)say('🏆 You found every pair!')}else{locked=true;const prev=chosen;chosen=[];setTimeout(()=>{prev.forEach(x=>{if(!x.c.dataset.done)x.c.textContent='?' });locked=false},700)}}};document.getElementById('cards').appendChild(c)});
+  say('Find all 4 pairs. Try to remember each card!');return;
+ }
+ if(g.name==='Star Catcher'||g.name==='Mini Racer'||g.name==='Jungle Run'){
+  const racer=g.name==='Mini Racer', runner=g.name==='Jungle Run';
+  set('<div style="width:100%;text-align:center"><div id="field" style="height:150px;position:relative;overflow:hidden;border-radius:12px;background:linear-gradient(#263e78,#182344);border:1px solid #ffffff44"><span id="player" style="position:absolute;bottom:8px;left:45%;font-size:2rem">'+(racer?'🏎️':runner?'🏃':'🧺')+'</span><span id="fall" style="position:absolute;top:0;left:48%;font-size:1.8rem">'+(racer?'🟡':runner?'🪵':'⭐')+'</span></div>'+controls+'</div>');
+  let pos=45,fall=0,ended=false;const p=document.getElementById('player'),f=document.getElementById('fall');
+  const move=d=>{pos=Math.max(3,Math.min(88,pos+d));p.style.left=pos+'%'};
+  document.getElementById('left').onclick=()=>move(-10);document.getElementById('right').onclick=()=>move(10);
+  document.getElementById('action').onclick=()=>{if(runner){n++;say('Jumps: '+n+' — keep going!')}else move(0)};
+  const key=e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-7);if(e.key==='ArrowRight'||e.key==='d')move(7);if(runner&&(e.key===' '||e.key==='ArrowUp')){n++;say('Jumps: '+n)}};
+  document.addEventListener('keydown',key);
+  timer=setInterval(()=>{if(ended)return;fall+=7;f.style.top=fall+'px';if(fall>125){fall=0;f.style.left=(5+Math.random()*85)+'%';n++;say((racer?'Road tokens: ':runner?'Distance: ':'Stars caught: ')+n);if(runner&&Math.random()>.55){f.textContent='🪵';}else f.textContent=racer?'🟡':runner?'🪵':'⭐';}if(Math.abs(parseFloat(f.style.left)-pos)<13&&fall>95){if(racer){n++;say('Nice pickup! Score: '+n)}else if(!runner){n++;say('Caught a star! ⭐ '+n)}}},180);
+  say(racer?'Steer with ◀ ▶ or arrow keys and collect road tokens.':runner?'Dodge the jungle logs: use Jump or press Space / ↑.':'Move your basket left and right to catch falling stars.');return;
+ }
+ if(g.name==='Maze Escape'){
+  const map=['#########','#S#...#.#','#.#.#.#.#','#...#...#','###.###.#','#.....#E#','#########'];let x=1,y=1;
+  set('<div><div id="maze" style="display:grid;grid-template-columns:repeat(9,25px);gap:3px;justify-content:center"></div><div style="display:grid;grid-template-columns:repeat(3,48px);gap:5px;justify-content:center;margin-top:12px">'+btn('up','▲')+btn('noop','·')+btn('noop2','·')+btn('left','◀')+btn('down','▼')+btn('right','▶')+'</div></div>');
+  const draw=()=>{const m=document.getElementById('maze');m.innerHTML='';map.forEach((row,yy)=>[...row].forEach((ch,xx)=>{const d=document.createElement('div');d.style='height:25px;border-radius:5px;background:'+(xx===x&&yy===y?'#ffe07a':ch==='#'?'#10172e':ch==='E'?'#67dca9':'#dce6ff');d.textContent=xx===x&&yy===y?'🙂':ch==='E'?'🏁':'';m.appendChild(d)}))};
+  const move=(dx,dy)=>{const nx=x+dx,ny=y+dy;if(map[ny]?.[nx]&&map[ny][nx]!=='#'){x=nx;y=ny;draw();if(map[y][x]==='E')say('🎉 You escaped the maze!')}};
+  document.getElementById('up').onclick=()=>move(0,-1);document.getElementById('down').onclick=()=>move(0,1);document.getElementById('left').onclick=()=>move(-1,0);document.getElementById('right').onclick=()=>move(1,0);draw();say('Navigate the maze to reach the green exit.');return;
+ }
+ if(g.name==='Bubble Pop'){
+  set('<div style="width:100%"><div id="bubbles" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;min-height:125px"></div>'+btn('new','Make more bubbles')+'</div>');
+  const make=()=>{const box=document.getElementById('bubbles');box.innerHTML='';for(let i=0;i<10;i++){const b=document.createElement('button');b.textContent='🫧';b.style='font-size:2rem;background:transparent;border:0;cursor:pointer';b.onclick=()=>{b.textContent='✨';b.disabled=true;n++;say('Bubbles popped: '+n+'/10');if(n===10)say('Amazing popping! Make more bubbles to play again.')};box.appendChild(b)}};make();document.getElementById('new').onclick=()=>{n=0;make();say('Pop all 10 bubbles!')};say('Pop all 10 bubbles in the garden.');return;
+ }
+ if(g.name==='Hoop Hero'){
+  set('<div style="text-align:center"><div style="font-size:4rem">🏀　🗑️</div><p>Choose your shot power</p><input id="power" type="range" min="1" max="10" value="5" style="width:80%"><br>'+btn('shoot','Shoot!')+'</div>');
+  document.getElementById('shoot').onclick=()=>{const power=+document.getElementById('power').value;const hit=Math.random()<(.9-Math.abs(6-power)*.12);n+=hit?1:0;say(hit?'🏀 Swish! Baskets: '+n:'So close! Adjust the power and try again. Baskets: '+n)};say('Set the power slider, then take your shot.');return;
+ }
+ if(g.name==='Fishing Fun'){
+  set('<div style="text-align:center;width:100%"><div id="pond" style="font-size:3.6rem;padding:20px">🌊 🐟 🌊</div>'+btn('cast','Cast your line')+' '+btn('reel','Reel in!')+'</div>');
+  let fish=false;document.getElementById('cast').onclick=()=>{fish=Math.random()>.35;document.getElementById('pond').textContent=fish?'〰️ 🐠 〰️':'〰️ 🌊 〰️';say(fish?'A fish is nibbling! Press Reel in!':'No bite yet. Cast again!')};document.getElementById('reel').onclick=()=>{if(fish){n++;fish=false;document.getElementById('pond').textContent='🌊 🐟 🌊';say('You caught a fish! Total: '+n+' 🐟')}else say('Wait for a nibble before reeling in!')};say('Cast your line and reel only when a fish bites.');return;
+ }
+ if(g.name==='Block Builder'){
+  set('<div style="width:100%;text-align:center"><div id="tower" style="min-height:115px;display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start;gap:3px"></div>'+btn('add','＋ Add block')+' '+btn('undo','Undo')+'</div>');
+  const tower=document.getElementById('tower');const add=()=>{if(n>=12){say('🏆 Tower complete! 12 blocks tall!');return}n++;const b=document.createElement('div');b.style='width:'+(150-n*5)+'px;height:13px;border-radius:4px;background:hsl('+(n*31%360)+' 75% 65%)';tower.appendChild(b);say('Tower height: '+n+'/12')};document.getElementById('add').onclick=add;document.getElementById('undo').onclick=()=>{if(tower.lastChild){tower.lastChild.remove();n--;say('Tower height: '+n+'/12')}};say('Build a tower, one block at a time.');return;
+ }
+ if(g.name==='Space Explorer'){
+  const questions=[['Which planet is known as the Red Planet?',['Mars','Venus','Neptune'],0],['What do astronauts travel in?',['Submarine','Spaceship','Train'],1],['What is at the centre of our solar system?',['The Moon','Earth','The Sun'],2]];let q=0;
+  const show=()=>{const item=questions[q];set('<div style="width:100%;text-align:center"><div style="font-size:2.5rem">🚀</div><h3>'+item[0]+'</h3><div id="answers" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'+item[1].map((a,i)=>'<button class="filter" data-i="'+i+'">'+a+'</button>').join('')+'</div></div>');document.querySelectorAll('#answers button').forEach(b=>b.onclick=()=>{if(+b.dataset.i===item[2]){n++;say('Correct! Space points: '+n);q=(q+1)%questions.length;show()}else say('Not quite — try another answer!')})};show();say('Answer the space questions to explore further.');return;
+ }
+ if(g.name==='Pet Paradise'){
+  let happy=0;set('<div style="text-align:center;width:100%"><div id="pet" style="font-size:4rem">🐶</div><h3 id="mood">Your pet is ready for care!</h3><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'+btn('feed','🍎 Feed')+btn('play','🎾 Play')+btn('brush','🪮 Brush')+'</div></div>');
+  const act=(msg,face)=>{happy++;document.getElementById('pet').textContent=face;document.getElementById('mood').textContent=msg;say('Happiness: '+happy+' 💖')};document.getElementById('feed').onclick=()=>act('Yum! Your pet enjoyed a snack.','🐶');document.getElementById('play').onclick=()=>act('So much fun! Your pet loves playing.','🐕');document.getElementById('brush').onclick=()=>act('All clean and fluffy!','🐩');say('Take care of your pet with three fun activities.');return;
+ }
+ say('Choose a game and have fun!');
+}
 document.getElementById('close').onclick=()=>overlay.classList.remove('show');overlay.onclick=e=>{if(e.target===overlay)overlay.classList.remove('show')};document.getElementById('surprise').onclick=()=>openGame(games[Math.floor(Math.random()*games.length)]);document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('show')});
 </script></body></html>
