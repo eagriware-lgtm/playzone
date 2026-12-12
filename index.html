@@ -42,6 +42,7 @@ render();search.oninput=render;document.querySelectorAll('.filter').forEach(b=>b
 const overlay=document.getElementById('overlay'),area=document.getElementById('playarea'),score=document.getElementById('score');
 function openGame(g){document.getElementById('modalEmoji').textContent=g.emoji;document.getElementById('modalTitle').textContent=g.name;document.getElementById('modalDesc').textContent=g.detail;area.textContent='Ready for a little challenge?';score.textContent='Good luck!';document.getElementById('start').textContent='Start playing →';document.getElementById('start').onclick=()=>startGame(g);overlay.classList.add('show')}
 function startGame(g){
+ clearInterval(window.playzoneTimer);if(window.playzoneKey)document.removeEventListener('keydown',window.playzoneKey);
  let n=0, timer=null, keys={};
  const set=(html)=>area.innerHTML=html;
  const say=(s)=>score.textContent=s;
@@ -70,8 +71,8 @@ function startGame(g){
   document.getElementById('left').onclick=()=>move(-10);document.getElementById('right').onclick=()=>move(10);
   document.getElementById('action').onclick=()=>{if(runner){n++;say('Jumps: '+n+' — keep going!')}else move(0)};
   const key=e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-7);if(e.key==='ArrowRight'||e.key==='d')move(7);if(runner&&(e.key===' '||e.key==='ArrowUp')){n++;say('Jumps: '+n)}};
-  document.addEventListener('keydown',key);
-  timer=setInterval(()=>{if(ended)return;fall+=7;f.style.top=fall+'px';if(fall>125){fall=0;f.style.left=(5+Math.random()*85)+'%';n++;say((racer?'Road tokens: ':runner?'Distance: ':'Stars caught: ')+n);if(runner&&Math.random()>.55){f.textContent='🪵';}else f.textContent=racer?'🟡':runner?'🪵':'⭐';}if(Math.abs(parseFloat(f.style.left)-pos)<13&&fall>95){if(racer){n++;say('Nice pickup! Score: '+n)}else if(!runner){n++;say('Caught a star! ⭐ '+n)}}},180);
+  document.addEventListener('keydown',key);window.playzoneKey=key;
+  timer=setInterval(()=>{if(ended)return;fall+=7;f.style.top=fall+'px';if(fall>125){fall=0;f.style.left=(5+Math.random()*85)+'%';n++;say((racer?'Road tokens: ':runner?'Distance: ':'Stars caught: ')+n);if(runner&&Math.random()>.55){f.textContent='🪵';}else f.textContent=racer?'🟡':runner?'🪵':'⭐';}if(Math.abs(parseFloat(f.style.left)-pos)<13&&fall>95){if(racer){n++;say('Nice pickup! Score: '+n)}else if(!runner){n++;say('Caught a star! ⭐ '+n)}}},180);window.playzoneTimer=timer;
   say(racer?'Steer with ◀ ▶ or arrow keys and collect road tokens.':runner?'Dodge the jungle logs: use Jump or press Space / ↑.':'Move your basket left and right to catch falling stars.');return;
  }
  if(g.name==='Maze Escape'){
@@ -107,5 +108,5 @@ function startGame(g){
  }
  say('Choose a game and have fun!');
 }
-document.getElementById('close').onclick=()=>overlay.classList.remove('show');overlay.onclick=e=>{if(e.target===overlay)overlay.classList.remove('show')};document.getElementById('surprise').onclick=()=>openGame(games[Math.floor(Math.random()*games.length)]);document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('show')});
+document.getElementById('close').onclick=()=>{overlay.classList.remove('show');clearInterval(window.playzoneTimer);if(window.playzoneKey)document.removeEventListener('keydown',window.playzoneKey)};overlay.onclick=e=>{if(e.target===overlay){overlay.classList.remove('show');clearInterval(window.playzoneTimer);if(window.playzoneKey)document.removeEventListener('keydown',window.playzoneKey)}};document.getElementById('surprise').onclick=()=>openGame(games[Math.floor(Math.random()*games.length)]);document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('show')});
 </script></body></html>
