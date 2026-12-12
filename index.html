@@ -42,7 +42,7 @@ render();search.oninput=render;document.querySelectorAll('.filter').forEach(b=>b
 const overlay=document.getElementById('overlay'),area=document.getElementById('playarea'),score=document.getElementById('score');
 function openGame(g){document.getElementById('modalEmoji').textContent=g.emoji;document.getElementById('modalTitle').textContent=g.name;document.getElementById('modalDesc').textContent=g.detail;area.textContent='Ready for a little challenge?';score.textContent='Good luck!';document.getElementById('start').textContent='Start playing →';document.getElementById('start').onclick=()=>startGame(g);overlay.classList.add('show')}
 function startGame(g){
- clearInterval(window.playzoneTimer);if(window.playzoneKey)document.removeEventListener('keydown',window.playzoneKey);
+ clearInterval(window.playzoneTimer);clearInterval(window.playzoneCountdown);if(window.playzoneKey)document.removeEventListener('keydown',window.playzoneKey);
  let n=0, timer=null, keys={};
  const set=(html)=>area.innerHTML=html;
  const say=(s)=>score.textContent=s;
@@ -64,16 +64,33 @@ function startGame(g){
   say('Find all 4 pairs. Try to remember each card!');return;
  }
  if(g.name==='Star Catcher'||g.name==='Mini Racer'||g.name==='Jungle Run'){
-  const racer=g.name==='Mini Racer', runner=g.name==='Jungle Run';
-  set('<div style="width:100%;text-align:center"><div id="field" style="height:150px;position:relative;overflow:hidden;border-radius:12px;background:linear-gradient(#263e78,#182344);border:1px solid #ffffff44"><span id="player" style="position:absolute;bottom:8px;left:45%;font-size:2rem">'+(racer?'🏎️':runner?'🏃':'🧺')+'</span><span id="fall" style="position:absolute;top:0;left:48%;font-size:1.8rem">'+(racer?'🟡':runner?'🪵':'⭐')+'</span></div>'+controls+'</div>');
-  let pos=45,fall=0,ended=false;const p=document.getElementById('player'),f=document.getElementById('fall');
-  const move=d=>{pos=Math.max(3,Math.min(88,pos+d));p.style.left=pos+'%'};
-  document.getElementById('left').onclick=()=>move(-10);document.getElementById('right').onclick=()=>move(10);
-  document.getElementById('action').onclick=()=>{if(runner){n++;say('Jumps: '+n+' — keep going!')}else move(0)};
-  const key=e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-7);if(e.key==='ArrowRight'||e.key==='d')move(7);if(runner&&(e.key===' '||e.key==='ArrowUp')){n++;say('Jumps: '+n)}};
+  const racer=g.name==='Mini Racer',runner=g.name==='Jungle Run',star=!racer&&!runner;
+  set('<div style="width:100%;text-align:center"><div id="field" style="height:190px;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(#253b70,#111b39);border:1px solid #ffffff44"><div style="position:absolute;left:0;right:0;bottom:0;height:5px;background:#91e4e7;opacity:.6"></div><span id="player" style="position:absolute;bottom:8px;left:45%;font-size:2.2rem;transition:left .08s">'+(racer?'🏎️':runner?'🏃':'🧺')+'</span><span id="fall" style="position:absolute;top:0;left:48%;font-size:1.8rem">'+(racer?'🟡':runner?'🪵':'⭐')+'</span><span id="timeleft" style="position:absolute;top:8px;left:10px;font-size:.8rem">30s</span></div>'+controls+'<div style="font-size:.76rem;color:#c2c9e2;margin-top:8px">30-second challenge · Use buttons or keyboard arrows</div></div>');
+  let pos=45,objX=45,objY=-25,seconds=30,jumping=false,jumpUntil=0,finished=false,kind='good',lastHit=false;
+  const p=document.getElementById('player'),f=document.getElementById('fall'),field=document.getElementById('field'),clock=document.getElementById('timeleft');
+  const move=d=>{if(!finished){pos=Math.max(3,Math.min(88,pos+d));p.style.left=pos+'%'}};
+  const jump=()=>{if(runner&&!finished){jumping=true;jumpUntil=Date.now()+650;p.style.bottom='62px';setTimeout(()=>{if(Date.now()>=jumpUntil)p.style.bottom='8px'},680)}};
+  document.getElementById('left').onclick=()=>move(-10);document.getElementById('right').onclick=()=>move(10);document.getElementById('action').onclick=()=>runner?jump():move(0);
+  const key=e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-8);if(e.key==='ArrowRight'||e.key==='d')move(8);if(runner&&(e.key===' '||e.key==='ArrowUp')){e.preventDefault();jump()}};
   document.addEventListener('keydown',key);window.playzoneKey=key;
-  timer=setInterval(()=>{if(ended)return;fall+=7;f.style.top=fall+'px';if(fall>125){fall=0;f.style.left=(5+Math.random()*85)+'%';n++;say((racer?'Road tokens: ':runner?'Distance: ':'Stars caught: ')+n);if(runner&&Math.random()>.55){f.textContent='🪵';}else f.textContent=racer?'🟡':runner?'🪵':'⭐';}if(Math.abs(parseFloat(f.style.left)-pos)<13&&fall>95){if(racer){n++;say('Nice pickup! Score: '+n)}else if(!runner){n++;say('Caught a star! ⭐ '+n)}}},180);window.playzoneTimer=timer;
-  say(racer?'Steer with ◀ ▶ or arrow keys and collect road tokens.':runner?'Dodge the jungle logs: use Jump or press Space / ↑.':'Move your basket left and right to catch falling stars.');return;
+  const resetObject=()=>{objY=-25;objX=5+Math.random()*85;if(racer){kind=Math.random()>.35?'good':'bad';f.textContent=kind==='good'?'🟡':'🚧'}else f.textContent=star?'⭐':'🪵';f.style.left=objX+'%'};
+  const finish=()=>{finished=true;clearInterval(window.playzoneTimer);f.textContent='';say('⏱️ Time! Final score: '+n+' — '+(n>=12?'Amazing run! 🏆':'Nice playing! Try again to beat your score.'));document.getElementById('action').textContent='Play again';document.getElementById('action').onclick=()=>startGame(g)};
+  timer=setInterval(()=>{
+   if(finished)return;
+   objY+=runner?7:5.5;f.style.top=objY+'px';
+   const near=Math.abs(objX-pos)<13&&objY>125&&objY<180;
+   if(near&&!lastHit){
+    if(runner){if(!jumping){finished=true;clearInterval(window.playzoneTimer);say('💥 You bumped a log! Score: '+n+'. Press Play again.');document.getElementById('action').textContent='Play again';document.getElementById('action').onclick=()=>startGame(g)}}
+    else if(star){n++;say('⭐ Stars caught: '+n)}
+    else if(kind==='good'){n++;say('🟡 Tokens collected: '+n)}else{n=Math.max(0,n-2);say('🚧 Oops! Avoid the barriers. Score: '+n)}
+    lastHit=true;
+   }
+   if(objY>190){if(runner){if(!near)n++;say('Distance: '+n)}resetObject();lastHit=false}
+   if(jumping&&Date.now()>jumpUntil){jumping=false;p.style.bottom='8px'}
+  },45);window.playzoneTimer=timer;
+  const countdown=setInterval(()=>{if(finished){clearInterval(countdown);return}seconds--;clock.textContent=seconds+'s';if(seconds<=0){clearInterval(countdown);finish()}},1000);
+  window.playzoneCountdown=countdown;
+  say(star?'Catch the falling stars with your basket!':racer?'Collect yellow tokens and avoid road barriers!':'Jump over the logs. One collision ends the run!');return;
  }
  if(g.name==='Maze Escape'){
   const map=['#########','#S#...#.#','#.#.#.#.#','#...#...#','###.###.#','#.....#E#','#########'];let x=1,y=1;
@@ -108,5 +125,5 @@ function startGame(g){
  }
  say('Choose a game and have fun!');
 }
-document.getElementById('close').onclick=()=>{overlay.classList.remove('show');clearInterval(window.playzoneTimer);if(window.playzoneKey)document.removeEventListener('keydown',window.playzoneKey)};overlay.onclick=e=>{if(e.target===overlay){overlay.classList.remove('show');clearInterval(window.playzoneTimer);if(window.playzoneKey)document.removeEventListener('keydown',window.playzoneKey)}};document.getElementById('surprise').onclick=()=>openGame(games[Math.floor(Math.random()*games.length)]);document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('show')});
+document.getElementById('close').onclick=()=>{overlay.classList.remove('show');clearInterval(window.playzoneTimer);clearInterval(window.playzoneCountdown);if(window.playzoneKey)document.removeEventListener('keydown',window.playzoneKey)};overlay.onclick=e=>{if(e.target===overlay){overlay.classList.remove('show');clearInterval(window.playzoneTimer);if(window.playzoneKey)document.removeEventListener('keydown',window.playzoneKey)}};document.getElementById('surprise').onclick=()=>openGame(games[Math.floor(Math.random()*games.length)]);document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('show')});
 </script></body></html>
